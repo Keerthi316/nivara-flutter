@@ -34,13 +34,13 @@ serverpod:
       windows: >-
         (if exist web\app rmdir /S /Q web\app)
         & cd /D ..\nivara_flutter
-        & set ARGS=web --base-href / --no-tree-shake-icons
+        & set ARGS=web --base-href / --no-tree-shake-icons --dart-define=SERVER_URL=https://nivara.api.serverpod.space/
         && (call flutter build %ARGS% || (flutter clean && call flutter build %ARGS%))
         && xcopy /E /I /Y build\web ..\nivara_server\web\app
       posix: |
         rm -rf ../nivara_server/web/app
         cd ../nivara_flutter
-        set -- web --base-href / --output ../nivara_server/web/app
+        set -- web --base-href / --dart-define=SERVER_URL=https://nivara.api.serverpod.space/ --output ../nivara_server/web/app
         flutter build "$@" || { flutter clean && flutter build "$@"; }
 
   # Companion Flutter apps that `serverpod start` can launch (Ctrl+R), keyed

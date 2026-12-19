@@ -1,14 +1,50 @@
+import 'dart:io';
+
 import 'package:serverpod_auth_idp_server/core.dart';
 import 'package:serverpod_auth_idp_server/providers/email.dart';
 import 'package:serverpod_cloud_storage/serverpod_cloud_storage.dart';
 
 import 'src/generated/serverpod.dart';
 
+// Cloud manages its own configuration and excludes config/production.yaml.
+ServerpodConfig nivaraConfig(ServerpodConfig config) {
+  if (config.runMode != 'production') return config;
+  return config.copyWith(
+    webServer:
+        config.webServer ??
+        ServerConfig(
+          port: 8082,
+          publicHost: 'nivara.serverpod.space',
+          publicScheme: 'https',
+          publicPort: 443,
+        ),
+    allowedOrigins: {
+      ...?config.allowedOrigins,
+      'https://nivara.serverpod.space',
+    }.toList(),
+  );
+}
+
+void registerFlutterApp(Serverpod pod) {
+  final app = Directory('web/app');
+  // Local App Studio sessions may use Flutter's own development server.
+  if (pod.config.webServer == null ||
+      !File('web/app/index.html').existsSync()) {
+    if (pod.config.runMode == 'production') {
+      throw StateError(
+        'Missing web server or web/app/index.html. Run flutter_build.',
+      );
+    }
+    return;
+  }
+  pod.webServer.addRoute(FlutterRoute(app, enableWasmHeaders: false));
+}
+
 /// The starting point of the Serverpod server.
 void run(List<String> args) async {
   // Initialize Serverpod. The generated Serverpod class is already connected
   // with your project's generated code.
-  final pod = Serverpod(args);
+  final pod = Serverpod(args, configOverride: nivaraConfig);
 
   // Local Windows builds select the Dart Argon2 provider via the workspace
   // override. Email and JWT settings stay identical across providers.
@@ -47,6 +83,7 @@ void run(List<String> args) async {
     ),
   );
 
+  registerFlutterApp(pod);
   // Start the server.
   await pod.start();
 }

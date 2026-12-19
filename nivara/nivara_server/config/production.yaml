@@ -7,9 +7,18 @@
 # Configuration for the main API server.
 apiServer:
   port: 8080
-  publicHost: api.examplepod.com
+  publicHost: nivara.api.serverpod.space
   publicPort: 443
   publicScheme: https
+
+webServer:
+  port: 8082
+  publicHost: nivara.serverpod.space
+  publicPort: 443
+  publicScheme: https
+
+allowedOrigins:
+  - https://nivara.serverpod.space
 
 # Configuration for the Insights server.
 insightsServer:

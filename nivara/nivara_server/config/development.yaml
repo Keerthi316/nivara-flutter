@@ -13,6 +13,12 @@ apiServer:
   publicPort: 8180
   publicScheme: http
 
+webServer:
+  port: 8182
+  publicHost: localhost
+  publicPort: 8182
+  publicScheme: http
+
 # Configuration for the Insights server.
 insightsServer:
   port: 8181

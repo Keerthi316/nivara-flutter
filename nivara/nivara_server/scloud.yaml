@@ -17,4 +17,5 @@ project:
     pre_deploy:
       - "serverpod generate"
       - "serverpod run flutter_build"
+      - "dart tool/check_cloud.dart"
     post_deploy: []
