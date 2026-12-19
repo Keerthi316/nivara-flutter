@@ -1,0 +1,22 @@
+class: BookEntry
+table: book_entry
+fields:
+  patientId: int, relation(parent=care_profile)
+  kind: String
+  name: String
+  detail: String
+  relationship: String?
+  familiarName: String?
+  date: String?
+  location: String?
+  items: List<String>
+  links: List<int>
+  included: bool
+  sharing: bool
+  source: String?
+  approvedBy: String
+  archived: bool
+  audioTrack: int?
+indexes:
+  book_entry_idx:
+    fields: patientId

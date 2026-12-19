@@ -1,0 +1,10 @@
+class: CareGrant
+table: care_grant
+fields:
+  patientId: int, relation(parent=care_profile)
+  actor: String
+  role: String
+indexes:
+  care_grant_idx:
+    fields: actor,patientId
+    unique: true

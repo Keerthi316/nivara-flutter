@@ -1,0 +1,13 @@
+class: CareDevice
+table: care_device
+fields:
+  patientId: int, relation(parent=care_profile)
+  digest: String
+  expires: DateTime
+  paired: bool
+  revoked: bool
+  lastSeen: DateTime?
+indexes:
+  care_device_idx:
+    fields: digest
+    unique: true

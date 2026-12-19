@@ -1,0 +1,5 @@
+class: StoryDraft
+fields:
+  key: String
+  status: String
+  candidates: List<ReviewItem>

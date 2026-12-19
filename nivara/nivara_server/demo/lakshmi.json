@@ -1,0 +1,134 @@
+{
+  "reminders": [
+    [
+      "08:00:00",
+      "Take prescribed pills (demo)",
+      "MEDICINE"
+    ],
+    [
+      "09:00:00",
+      "Water break",
+      "HYDRATION"
+    ],
+    [
+      "15:00:00",
+      "Afternoon stretch",
+      "MOVEMENT"
+    ],
+    [
+      "17:00:00",
+      "Photo book",
+      "COGNITIVE_ACTIVITY"
+    ],
+    [
+      "18:00:00",
+      "Call family",
+      "APPOINTMENT"
+    ]
+  ],
+  "stories": [
+    [
+      "Hyderabad home",
+      "HOME",
+      "Where we make filter coffee",
+      "Coffee cup",
+      "Kitchen shelf",
+      "Ramesh",
+      "Our wedding",
+      "You and Ramesh started your life together.",
+      "1978-05-12"
+    ],
+    [
+      "Family room",
+      "HOME",
+      "Where we look through old photographs",
+      "Family album",
+      "Bookcase",
+      "Anjali",
+      "Anjali was born",
+      "You welcomed your daughter Anjali.",
+      "1984-04-10"
+    ],
+    [
+      "Courtyard",
+      "HOME",
+      "A place to listen to Carnatic music",
+      "Radio",
+      "Window ledge",
+      "Kiran",
+      "Kiran was born",
+      "You welcomed your son Kiran.",
+      "1988-02-08"
+    ],
+    [
+      "Jasmine garden",
+      "PARK",
+      "A favourite spot for gardening",
+      "Watering can",
+      "Garden shed",
+      "Meera",
+      "Becoming a grandmother",
+      "Meera joined your family.",
+      "2007-03-10"
+    ],
+    [
+      "School",
+      "OTHER",
+      "Where you taught in Hyderabad",
+      "Reading glasses",
+      "Desk drawer",
+      "Anjali",
+      "Retirement",
+      "You retired from teaching. You enjoy gardening, Carnatic music and making filter coffee.",
+      "2018-06-01"
+    ],
+    [
+      "Terrace",
+      "HOME",
+      "Where the family celebrates Sankranti",
+      "Kite",
+      "Terrace cupboard",
+      "Arjun",
+      "Sankranti",
+      "You celebrated Sankranti with Arjun and sang together.",
+      "2025-01-14"
+    ]
+  ],
+  "family": [
+    [
+      "Ramesh",
+      "SPOUSE",
+      "Ramesh",
+      "Husband",
+      "72 · Lakshmi’s husband"
+    ],
+    [
+      "Anjali",
+      "DAUGHTER",
+      "Anjali",
+      "Daughter",
+      "42 · Primary caregiver. Enjoys making filter coffee with Amma."
+    ],
+    [
+      "Kiran",
+      "SON",
+      "Kiran",
+      "Son",
+      "38 · Lakshmi’s son"
+    ],
+    [
+      "Meera",
+      "GRANDCHILD",
+      "Meera",
+      "Granddaughter",
+      "19 · Lakshmi’s granddaughter"
+    ],
+    [
+      "Arjun",
+      "GRANDCHILD",
+      "Arjun",
+      "Grandson",
+      "12 · Lakshmi’s grandson"
+    ]
+  ]
+}

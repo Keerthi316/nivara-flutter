@@ -1,0 +1,9 @@
+class: PatientMemory
+fields:
+  id: int
+  kind: String
+  name: String
+  detail: String
+  relationship: String?
+  date: String?
+  audioTrack: int?

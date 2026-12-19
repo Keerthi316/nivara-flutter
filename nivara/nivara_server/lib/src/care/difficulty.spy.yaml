@@ -1,0 +1,5 @@
+class: Difficulty
+fields:
+  game: String
+  level: int
+  reason: String?

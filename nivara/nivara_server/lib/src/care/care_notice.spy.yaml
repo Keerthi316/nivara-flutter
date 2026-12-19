@@ -1,0 +1,14 @@
+class: CareNotice
+table: care_notice
+fields:
+  patientId: int, relation(parent=care_profile)
+  kind: String
+  title: String
+  at: DateTime
+  status: String
+  recurrence: String?
+  category: String?
+  daysDone: List<String>?
+indexes:
+  care_notice_idx:
+    fields: patientId,at

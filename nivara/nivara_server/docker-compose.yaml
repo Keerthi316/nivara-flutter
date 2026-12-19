@@ -1,0 +1,44 @@
+services:
+  # Development services
+  postgres:
+    image: ghcr.io/serverpod/postgres:16
+    ports:
+      - "8090:5432"
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: nivara
+      POSTGRES_PASSWORD: "Vd9UgTKowLF5dc0uM8djsvu2ud8wnOf6"
+    volumes:
+      - nivara_data:/var/lib/postgresql/data
+
+  redis:
+    image: redis:6.2.6
+    ports:
+      - "8091:6379"
+    command: redis-server --requirepass "Y4Mho2RnIpeq6k-kjeZveFq94BmUUj_I"
+    environment:
+      - REDIS_REPLICATION_MODE=master
+
+  # Test services
+  postgres_test:
+    image: ghcr.io/serverpod/postgres:16
+    ports:
+      - "9090:5432"
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: nivara_test
+      POSTGRES_PASSWORD: "Jq9NPhiTmJZiep3-0DKUF5e7pDEL45iF"
+    volumes:
+      - nivara_test_data:/var/lib/postgresql/data
+
+  redis_test:
+    image: redis:6.2.6
+    ports:
+      - "9091:6379"
+    command: redis-server --requirepass "Ad2dUZQ5NPLn3fTvpXSnkoANelHlQQlu"
+    environment:
+      - REDIS_REPLICATION_MODE=master
+
+volumes:
+  nivara_data:
+  nivara_test_data:

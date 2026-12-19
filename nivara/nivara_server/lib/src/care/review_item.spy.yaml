@@ -1,0 +1,8 @@
+class: ReviewItem
+fields:
+  kind: String
+  fields: Map<String,String>
+  items: List<String>
+  excerpt: String
+  confidence: double
+  warnings: List<String>

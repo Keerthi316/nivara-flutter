@@ -1,0 +1,9 @@
+class: CareProfile
+table: care_profile
+fields:
+  fullName: String
+  preferredName: String
+  language: String
+  timezone: String
+  version: int
+  synthetic: bool

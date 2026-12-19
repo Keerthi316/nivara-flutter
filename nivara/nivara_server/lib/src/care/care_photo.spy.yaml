@@ -1,0 +1,9 @@
+class: CarePhoto
+table: care_photo
+fields:
+  entryId: int, relation(parent=book_entry)
+  jpeg: ByteData
+indexes:
+  care_photo_idx:
+    fields: entryId
+    unique: true

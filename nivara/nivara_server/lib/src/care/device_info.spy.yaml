@@ -1,0 +1,7 @@
+class: DeviceInfo
+fields:
+  id: int
+  paired: bool
+  revoked: bool
+  expires: DateTime
+  lastSeen: DateTime?

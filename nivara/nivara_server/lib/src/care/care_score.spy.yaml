@@ -1,0 +1,18 @@
+class: CareScore
+table: care_score
+fields:
+  patientId: int, relation(parent=care_profile)
+  roundKey: String
+  game: String
+  level: int
+  language: String
+  completed: bool
+  accuracy: double
+  hints: int
+  attempts: int
+  durationMs: int
+  at: DateTime
+indexes:
+  care_score_idx:
+    fields: roundKey
+    unique: true

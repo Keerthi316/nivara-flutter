@@ -1,0 +1,60 @@
+emailIdp:
+  - startOtpLogin:
+  - verifyOtpLoginCode:
+  - finishOtpLogin:
+  - finishOtpRegistration:
+  - login:
+  - startRegistration:
+  - verifyRegistrationCode:
+  - finishRegistration:
+  - startPasswordReset:
+  - verifyPasswordResetCode:
+  - finishPasswordReset:
+  - hasAccount:
+jwtRefresh:
+  - refreshAccessToken:
+care:
+  - ownedProfiles:
+  - inviteCaregiver:
+  - joinPatient:
+  - seedDemo:
+  - identity:
+  - patients:
+  - saveProfile:
+  - team:
+  - grant:
+  - book:
+  - save:
+  - photo:
+  - image:
+  - extract:
+  - approve:
+  - issue:
+  - devices:
+  - revoke:
+  - notices:
+  - remind:
+  - resolve:
+  - progress:
+companion:
+  - album:
+  - routine:
+  - schedule:
+  - removeReminder:
+  - complete:
+  - alertState:
+  - ask:
+device:
+  - tune:
+  - pair:
+  - profile:
+  - help:
+  - reminders:
+  - respond:
+  - photo:
+  - library:
+  - recommend:
+  - start:
+  - action:
+greeting:
+  - hello:

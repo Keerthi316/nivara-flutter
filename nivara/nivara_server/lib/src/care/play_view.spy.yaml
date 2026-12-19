@@ -1,0 +1,20 @@
+class: PlayView
+fields:
+  key: String
+  game: String
+  level: int
+  revision: int
+  prompt: String?
+  media: String?
+  choices: List<String>
+  used: List<int>
+  shown: List<int>
+  hint: String?
+  covered: int
+  paused: bool
+  preview: bool
+  done: bool
+  closed: bool
+  canHint: bool
+  index: int
+  total: int

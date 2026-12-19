@@ -1,0 +1,3 @@
+exception: CareError
+fields:
+  code: String
