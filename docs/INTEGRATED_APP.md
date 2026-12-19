@@ -2,7 +2,7 @@
 
 Use the Flutter project inside the Serverpod workspace. The sibling standalone demo on port 8360 is separate. Open http://localhost:8361/ for the merged app.
 
-For Serverpod App Studio, open `nivara/nivara_server` and start the project. Studio launches the merged Flutter app using an available port. Use the browser link Studio provides. PostgreSQL must be running. Avoid running a second frontend from the terminal.
+From the repository root, use `./nivara/start_local.ps1 -Studio` before opening the project. This starts local PostgreSQL and Serverpod without Docker, then opens App Studio. Choose `nivara/nivara_server` in Recent Projects. Use the browser link Studio provides. Closing the project can stop the runner. Avoid starting a second frontend.
 
 For a separate PowerShell session without Studio, run `./nivara/start_local.ps1` from the repository root. This checks both services before starting them. Open http://localhost:8361/ in one browser tab and keep the terminal open if it starts Flutter.
 
@@ -25,6 +25,8 @@ Choose Patient → Sign up and verify a test email. In development the email ver
 In another browser profile, choose Caregiver and sign up or sign in with a different email. Paste the patient invitation under Connect to a patient and select Connect. Generate a fresh invitation for each additional caregiver. Each expires after ten minutes and works once. Patients can reopen My caregivers to see connected accounts and remove individual caregivers.
 
 ## Personalized games
+
+After approving the story, open Caregiver → Memories → Bulk upload. Select the JPEGs together from the Lakshmi-photos folder. The review screen matches object names, person names with optional relationships and event dates at the start of filenames. Check the suggestions, use the dropdowns to correct or skip files, and confirm Save. This replaces photos on selected memories and preserves existing game permissions. If a file fails, retry the remaining selections. Use Refresh game levels on a patient game screen that was open during the upload.
 
 Use synthetic stories for local testing. Automatic extraction requires OPENROUTER_API_KEY and OPENROUTER_MODEL in the server environment and caregiver consent. Keep keys out of Flutter. Enter one paragraph in Story intake. Mention actual tools, garments, names, relationships, places and dates. Review each candidate, correct missing details, select it for approval and enable game use. Attach photos to the saved entries. Manual approved entries also work. Serverpod builds and scores rounds from the current patient's approved entries.
 

@@ -66,7 +66,10 @@ void main() {
     m.change(() => m.caregiver = true);
     router.go('/intake');
     await t.pumpAndSettle();
-    expect(find.textContaining('OpenRouter'), findsOneWidget);
+    expect(
+      find.text('Allow OpenRouter to process this text once'),
+      findsOneWidget,
+    );
     await t.pumpWidget(const SizedBox());
   });
 }

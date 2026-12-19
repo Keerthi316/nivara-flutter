@@ -72,7 +72,7 @@ class _PlayState extends State<Play> {
   }
 
   late final m = context.model;
-  late final library = m.device.library();
+  late Future<List<Difficulty>> library = m.device.library();
   bool busy = false;
   String? error;
   int get g => widget.game;
@@ -133,6 +133,13 @@ class _PlayState extends State<Play> {
         title(c, instructions[g]),
         gap,
         Text(c.tr('Take your time.')),
+        TextButton.icon(
+          onPressed: busy
+              ? null
+              : () => setState(() => library = m.device.library()),
+          icon: const Icon(Icons.refresh),
+          label: const Text('Refresh game levels'),
+        ),
         gap,
         if (error != null) Text(error!),
         FutureBuilder<List<Difficulty>>(

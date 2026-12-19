@@ -2,6 +2,7 @@ import 'dart:typed_data' show Endian;
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
+import 'dart:ui' show PointerDeviceKind;
 
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
@@ -28,6 +29,7 @@ part '../features/home.dart';
 part '../features/connect.dart';
 part '../features/care.dart';
 part '../features/album.dart';
+part '../features/bulk_photos.dart';
 part '../features/games.dart';
 part '../features/assistant.dart';
 
@@ -92,6 +94,7 @@ final routerProvider = Provider((ref) {
             '/manage',
             '/edit',
             '/intake',
+            '/bulk-photos',
             '/alerts',
             '/progress',
           ].contains(path)) {
@@ -138,6 +141,7 @@ final routerProvider = Provider((ref) {
       ),
       GoRoute(path: '/edit', builder: (c, s) => Editor(s.extra)),
       GoRoute(path: '/intake', builder: (c, s) => const Intake()),
+      GoRoute(path: '/bulk-photos', builder: (c, s) => const BulkPhotos()),
       GoRoute(path: '/music', builder: (c, s) => Music(s.extra as int? ?? 0)),
       GoRoute(path: '/routine', builder: (c, s) => const Routine()),
       GoRoute(path: '/alerts', builder: (c, s) => const Alerts()),
@@ -161,6 +165,12 @@ class Nivara extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final m = ref.watch(demo);
     return MaterialApp.router(
+      scrollBehavior: const MaterialScrollBehavior().copyWith(
+        dragDevices: {
+          ...const MaterialScrollBehavior().dragDevices,
+          PointerDeviceKind.mouse,
+        },
+      ),
       debugShowCheckedModeBanner: false,
       title: 'NIVARA',
       routerConfig: ref.watch(routerProvider),

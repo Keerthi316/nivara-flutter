@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'games.dart';
+import 'local_preview.dart';
 import 'review.dart';
 
 /// Inject server secrets only. The preview consent gate runs before this call.
@@ -59,6 +60,19 @@ class StoryReview {
   final int _version;
   final Preview review;
   StoryReview._(this._patient, this._version, this.review);
+  factory StoryReview.local(Album album, String paragraph, String transcript) {
+    final source = [paragraph, transcript].join('\n').trim();
+    return StoryReview._(
+      album.patient,
+      album.version,
+      source.isEmpty || source.length > 8000
+          ? (
+              candidates: <Candidate>[],
+              status: 'Enter between 1 and 8,000 characters.',
+            )
+          : localPreview(source, const []),
+    );
+  }
   static Future<StoryReview> extract(
     Album album,
     String paragraph, {
@@ -67,16 +81,23 @@ class StoryReview {
     String transcript = '',
     required Iterable<Candidate> existing,
   }) async {
+    final result = await preview(
+      paragraph,
+      transcript: transcript,
+      consent: providerConsent,
+      provider: provider,
+      scopedExisting: existing,
+    );
+    final source = [paragraph, transcript].join('\n').trim();
+    final fallback =
+        providerConsent &&
+        source.isNotEmpty &&
+        source.length <= 8000 &&
+        result.status == 'Extraction unavailable • manual review';
     return StoryReview._(
       album.patient,
       album.version,
-      await preview(
-        paragraph,
-        transcript: transcript,
-        consent: providerConsent,
-        provider: provider,
-        scopedExisting: existing,
-      ),
+      fallback ? localPreview(source, existing) : result,
     );
   }
 

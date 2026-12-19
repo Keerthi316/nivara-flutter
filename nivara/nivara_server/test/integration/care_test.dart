@@ -1,5 +1,6 @@
 import 'package:test/test.dart';
 import 'dart:typed_data';
+import 'dart:io';
 import 'package:nivara_server/src/care/care_endpoint.dart' show testExtractor;
 import 'package:nivara_server/src/generated/protocol.dart';
 import 'test_tools/serverpod_test_tools.dart';
@@ -23,6 +24,10 @@ void main() {
       await expectLater(e.device.pair(s, code), denied);
       await expectLater(c.joinPatient(a, code), denied);
       expect((await c.joinPatient(b, code)).id, id);
+      final reconnect = await c.inviteCaregiver(a, id);
+      expect((await c.joinPatient(b, reconnect)).id, id);
+      await expectLater(c.joinPatient(third, reconnect), denied);
+      expect((await c.team(a, id)).length, 2);
       await expectLater(c.joinPatient(third, code), denied);
       await expectLater(c.inviteCaregiver(b, id), denied);
       await expectLater(c.issue(b, id), denied);
@@ -35,6 +40,48 @@ void main() {
       await c.grant(a, id, 'bob', null);
       await expectLater(c.book(b, id), denied);
       expect(await c.book(third, id), isEmpty);
+    });
+    test('connected caregiver saves paragraph and patient can play', () async {
+      final id = (await e.care.saveProfile(
+        a,
+        null,
+        'Example',
+        'Example',
+        'en',
+        'UTC',
+      )).id!;
+      await e.care.joinPatient(b, await e.care.inviteCaregiver(a, id));
+      final token = await e.device.pair(s, await e.care.issue(a, id));
+      final draft = await e.care.extract(
+        b,
+        id,
+        File('demo/story.txt').readAsStringSync(),
+        '',
+        false,
+      );
+      expect(draft.candidates, hasLength(20));
+      expect(await e.care.book(b, id), isEmpty);
+      await e.care.approve(b, id, draft.key, [
+        for (final (index, item) in draft.candidates.indexed.toList().reversed)
+          Decision(
+            index: index,
+            fields: item.fields,
+            items: item.items,
+            included: true,
+          ),
+      ]);
+      expect(await e.care.book(b, id), hasLength(20));
+      expect(await e.companion.album(s, token), hasLength(20));
+      for (final game in ['pairs', 'scene', 'recall']) {
+        final round = await e.device.start(
+          s,
+          token,
+          game,
+          game == 'recall' ? 2 : 1,
+          'en',
+        );
+        expect(round.game, game);
+      }
     });
     test(
       'paired album, routine, assistant and alerts use one patient',

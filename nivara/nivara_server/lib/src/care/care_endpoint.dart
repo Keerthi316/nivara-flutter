@@ -73,7 +73,12 @@ class CareEndpoint extends Endpoint {
         where: (t) => t.patientId.equals(p.id!) & t.actor.equals(user),
         transaction: tx,
       );
-      if (existing != null) fail('alreadyConnected');
+      if (existing != null) {
+        // The patient cannot consume an invitation intended for someone else.
+        if (existing.role == 'OWNER') fail('ownInvitation');
+        await CareDevice.db.deleteRow(s, invite, transaction: tx);
+        return p;
+      }
       await CareGrant.db.insertRow(
         s,
         CareGrant(patientId: p.id!, actor: user, role: 'EDITOR'),
@@ -275,20 +280,23 @@ class CareEndpoint extends Endpoint {
     bool consent,
   ) async {
     final p = await access(s, patient, minimum: 1);
-    final review = await StoryReview.extract(
-      games.Album('$patient', p.version, []),
-      paragraph,
-      providerConsent: consent,
-      provider: s.serverpod.runMode == 'test'
-          ? testExtractor ??
-                ((_, data) async => throw StateError('No test fixture'))
-          : openRouterExtractor(
-              key: Platform.environment['OPENROUTER_API_KEY'] ?? '',
-              model: Platform.environment['OPENROUTER_MODEL'] ?? '',
-            ),
-      transcript: transcript,
-      existing: [],
-    );
+    final album = games.Album('$patient', p.version, []);
+    final review = !consent
+        ? StoryReview.local(album, paragraph, transcript)
+        : await StoryReview.extract(
+            album,
+            paragraph,
+            providerConsent: consent,
+            provider: s.serverpod.runMode == 'test'
+                ? testExtractor ??
+                      ((_, data) async => throw StateError('No test fixture'))
+                : openRouterExtractor(
+                    key: Platform.environment['OPENROUTER_API_KEY'] ?? '',
+                    model: Platform.environment['OPENROUTER_MODEL'] ?? '',
+                  ),
+            transcript: transcript,
+            existing: [],
+          );
     final latest = await access(s, patient, minimum: 1);
     if (latest.version != p.version) fail('stale');
     final current = await entries(s, patient);

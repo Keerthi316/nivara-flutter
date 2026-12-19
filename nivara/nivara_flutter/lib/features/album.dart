@@ -55,6 +55,14 @@ class _AlbumState extends State<Album> {
           () => c.push('/intake'),
           icon: Icons.auto_awesome,
         ),
+      if (m.caregiver)
+        button(
+          c,
+          'Bulk upload',
+          () => c.push('/bulk-photos'),
+          icon: Icons.add_photo_alternate_outlined,
+          quiet: true,
+        ),
       gap,
       TextField(
         decoration: InputDecoration(
@@ -380,6 +388,110 @@ class _IntakeState extends State<Intake> {
   bool consent = false, busy = false;
   final decisions = <int, Decision>{};
   final rejected = <int>{};
+  bool get reviewing => draft?.candidates.isNotEmpty == true;
+
+  void selectNew() {
+    final seen = <String>{};
+    setState(() {
+      for (final (i, item) in draft!.candidates.indexed) {
+        final name = (item.fields['name'] ?? '')
+            .trim()
+            .toLowerCase()
+            .replaceAll(RegExp(r'\s+'), ' ');
+        if (name.isEmpty ||
+            rejected.contains(i) ||
+            item.warnings.any(
+              (w) =>
+                  w.toLowerCase().contains('duplicate') ||
+                  w.toLowerCase().contains('conflict'),
+            ) ||
+            !seen.add('${item.kind}/$name')) {
+          continue;
+        }
+        decisions.putIfAbsent(
+          i,
+          () => Decision(
+            index: i,
+            fields: item.fields,
+            items: item.items,
+            included: true,
+          ),
+        );
+      }
+    });
+  }
+
+  Future<void> saveDraft() async {
+    final current = draft!;
+    final m = context.model;
+    final selected = [
+      for (final d in decisions.values)
+        d.copyWith(
+          fields: current.candidates[d.index].fields,
+          items: current.candidates[d.index].items,
+        ),
+    ];
+    final games = selected.where((d) => d.included).length;
+    if (!await confirm(
+          context,
+          'Save ${selected.length} memories for ${m.name} and include $games in games?',
+        ) ||
+        !mounted) {
+      return;
+    }
+    await client.care.approve(m.id, current.key, selected);
+    if (!mounted) return;
+    draft = null;
+    decisions.clear();
+    story.clear();
+    transcript.clear();
+    try {
+      await m.reload();
+    } catch (_) {
+      if (mounted) {
+        toast(context, 'Saved. Refresh Memories to see the updates.');
+      }
+      return;
+    }
+    if (!mounted) return;
+    context.go('/hub/1');
+    toast(
+      context,
+      'Saved ${selected.length} memories. $games included in games.',
+    );
+  }
+
+  Widget controls(BuildContext c) => SafeArea(
+    top: false,
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (decisions.isEmpty)
+            TextButton(
+              onPressed: busy ? null : selectNew,
+              child: const Text('Select new entries for games'),
+            ),
+          if (decisions.isNotEmpty)
+            Text(
+              '${decisions.length} selected · ${decisions.values.where((d) => d.included).length} for games',
+            ),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton(
+              onPressed: busy || decisions.isEmpty
+                  ? null
+                  : () => call(saveDraft),
+              child: Text(
+                busy ? 'Saving…' : 'Approve and save (${decisions.length})',
+              ),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
   @override
   void dispose() {
     story.dispose();
@@ -397,53 +509,89 @@ class _IntakeState extends State<Intake> {
   @override
   Widget build(BuildContext c) {
     final m = c.model;
-    return screen(c, 'Story intake', [
-      const Text(
-        'Describe familiar people, events, belongings and everyday activities together. Mention specific objects, dates and places. Review the extracted details before enabling games.',
-      ),
-      field(c, 'Story', story, lines: 6),
-      field(c, 'Edited transcript', transcript, lines: 2, required: false),
-      CheckboxListTile(
-        value: consent,
-        title: const Text('Allow OpenRouter to process this text once'),
-        onChanged: (x) => setState(() => consent = x == true),
-      ),
-      button(
-        c,
-        'Review',
-        busy || !consent
-            ? null
-            : () => call(() async {
-                if (story.text.trim().isEmpty &&
-                    transcript.text.trim().isEmpty) {
-                  toast(c, 'Required');
-                  return;
-                }
-                decisions.clear();
-                rejected.clear();
-                draft = null;
-                draft = await client.care.extract(
-                  m.id,
-                  story.text,
-                  transcript.text,
-                  consent,
-                );
-                consent = false;
-              }),
-      ),
+    return screen(c, reviewing ? 'Review memories' : 'Story intake', [
+      if (!reviewing) ...[
+        const Text(
+          'Describe familiar people, events, belongings and everyday activities together. Mention specific objects, dates and places. Review the extracted details before enabling games.',
+        ),
+        field(c, 'Story', story, lines: 6),
+        field(c, 'Edited transcript', transcript, lines: 2, required: false),
+        CheckboxListTile(
+          value: consent,
+          title: const Text('Allow OpenRouter to process this text once'),
+          subtitle: const Text(
+            'Leave unchecked for local English review without sending text to OpenRouter.',
+          ),
+          onChanged: busy ? null : (x) => setState(() => consent = x == true),
+        ),
+        button(
+          c,
+          consent ? 'Review with OpenRouter' : 'Review locally',
+          busy
+              ? null
+              : () => call(() async {
+                  if (story.text.trim().isEmpty &&
+                      transcript.text.trim().isEmpty) {
+                    toast(c, 'Required');
+                    return;
+                  }
+                  FocusScope.of(c).unfocus();
+                  decisions.clear();
+                  rejected.clear();
+                  draft = null;
+                  draft = await client.care.extract(
+                    m.id,
+                    story.text,
+                    transcript.text,
+                    consent,
+                  );
+                  consent = false;
+                }),
+        ),
+      ],
       if (busy) const LinearProgressIndicator(),
       if (draft != null) ...[
         gap,
         Text(draft!.status),
+        if (reviewing) ...[
+          Text(
+            '${draft!.candidates.length} suggestions. Check the details, then approve the ones you want to save. Add portraits and event photos in Memories for family and timeline games.',
+          ),
+          TextButton(
+            onPressed: busy ? null : selectNew,
+            child: const Text('Select all new entries for games'),
+          ),
+          TextButton(
+            onPressed: busy ? null : () => setState(() => decisions.clear()),
+            child: const Text('Clear selection'),
+          ),
+          TextButton(
+            onPressed: busy
+                ? null
+                : () => setState(() {
+                    draft = null;
+                    decisions.clear();
+                    rejected.clear();
+                  }),
+            child: const Text('Edit original story'),
+          ),
+        ],
         gap,
         for (final (i, item) in draft!.candidates.indexed) ...[
           panel(c, [
             title(c, item.kind, size: 21),
             Text('“${item.excerpt}”'),
-            Text(
-              '${(item.confidence * 100).round()}% · ${item.warnings.join(", ")}',
-            ),
+            if (!draft!.status.startsWith('Local rules') ||
+                item.warnings.isNotEmpty)
+              Text(
+                [
+                  if (!draft!.status.startsWith('Local rules'))
+                    '${(item.confidence * 100).round()}%',
+                  ...item.warnings,
+                ].join(' · '),
+              ),
             for (final key in {
+              'name',
               ...item.fields.keys,
               if (item.kind == 'person') ...['relationship', 'familiarName'],
               if (item.kind == 'event') ...['date', 'place'],
@@ -464,6 +612,7 @@ class _IntakeState extends State<Intake> {
               ),
             if (['interest', 'routine'].contains(item.kind))
               TextFormField(
+                key: ValueKey('--items'),
                 initialValue: item.items.join(', '),
                 decoration: const InputDecoration(labelText: 'Items'),
                 onChanged: (v) => item.items = v
@@ -517,39 +666,16 @@ class _IntakeState extends State<Intake> {
           ]),
           gap,
         ],
-        if (decisions.isNotEmpty)
-          button(
-            c,
-            'Approve',
-            busy
-                ? null
-                : () => call(() async {
-                    if (!await confirm(c, 'Approve')) return;
-                    await client.care.approve(m.id, draft!.key, [
-                      for (final d in decisions.values)
-                        d.copyWith(
-                          fields: draft!.candidates[d.index].fields,
-                          items: draft!.candidates[d.index].items,
-                        ),
-                    ]);
-                    draft = null;
-                    decisions.clear();
-                    await m.reload();
-                    if (c.mounted) {
-                      toast(c, 'Approved');
-                      c.pop();
-                    }
-                  }),
-          ),
       ],
-      button(
-        c,
-        'Add memory manually',
-        () => c.push('/edit'),
-        quiet: true,
-        icon: Icons.add,
-      ),
-    ]);
+      if (!reviewing)
+        button(
+          c,
+          'Add memory manually',
+          () => c.push('/edit'),
+          quiet: true,
+          icon: Icons.add,
+        ),
+    ], footer: reviewing ? controls(c) : null);
   }
 }
 

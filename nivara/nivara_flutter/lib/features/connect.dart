@@ -3,7 +3,14 @@ part of '../app/app.dart';
 String problem(Object e) => e is CareError
     ? switch (e.code) {
         'unpaired' => 'Sign in again to open your profile.',
-        'alreadyConnected' => 'You already have access to this profile.',
+        'alreadyConnected' =>
+          'Open the patient listed above. You already have access.',
+        'ownInvitation' =>
+          'You are signed in as the patient. Log out and sign in with a different caregiver email. The invitation is still valid.',
+        'expired' =>
+          'This review expired. Go back to the story and review it again.',
+        'staleOrInvalid' =>
+          'Check the dates, names and duplicate entries. If the album changed, review the story again.',
         'invalidCode' => 'This code has expired or was already used.',
         'denied' => 'Access denied. Check your sign-in or pairing.',
         'stale' ||
@@ -123,6 +130,10 @@ class _SelectState extends State<PatientSelect> {
   @override
   Widget build(BuildContext c) => body([
     title(c, widget.patient ? 'My patient profile' : 'Connect to a patient'),
+    if (!widget.patient && patients.isNotEmpty)
+      const Text(
+        'Already connected. Tap a name below to open the patient. No new code is needed.',
+      ),
     gap,
     if (busy)
       const LinearProgressIndicator()
@@ -139,7 +150,9 @@ class _SelectState extends State<PatientSelect> {
       if (widget.patient && patients.isEmpty)
         button(c, 'Create my patient profile', create, icon: Icons.person_add),
       if (!widget.patient) ...[
-        const Text('Ask the patient for an invitation from My caregivers.'),
+        const Text(
+          'To add a different patient, enter a new code from their My caregivers screen.',
+        ),
         gap,
         field(c, 'Invitation code', invitation),
         button(c, 'Connect', () {

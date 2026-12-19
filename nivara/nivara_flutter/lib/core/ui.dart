@@ -144,7 +144,7 @@ Widget button(
           style: TextButton.styleFrom(
             minimumSize: const Size(48, 52),
             padding: const EdgeInsets.symmetric(horizontal: 8),
-            textStyle: const TextStyle(
+            textStyle: Theme.of(c).textTheme.labelLarge!.copyWith(
               fontFamily: 'SourceSans3',
               fontFamilyFallback: indic,
               fontWeight: FontWeight.w600,
@@ -249,9 +249,13 @@ Widget screen(
   String name,
   List<Widget> items, {
   List<Widget>? actions,
+  Widget? footer,
 }) => Scaffold(
+  bottomNavigationBar: footer,
   appBar: AppBar(title: Text(c.tr(name)), actions: actions),
-  body: SafeArea(child: body(items)),
+  body: SafeArea(
+    child: KeyedSubtree(key: ValueKey(name), child: body(items)),
+  ),
 );
 Widget choices(
   BuildContext c,
