@@ -13,6 +13,15 @@ Fact portrait(int i, {String patient = 'A', bool approved = true}) => Fact(
 );
 void main() {
   final facts = [
+    for (var i = 0; i < 6; i++)
+      Fact(
+        'A',
+        Kind.object,
+        'Thing$i',
+        photo: 'o$i',
+        approved: true,
+        included: true,
+      ),
     for (var i = 0; i < 6; i++) portrait(i),
     for (var i = 0; i < 5; i++)
       Fact(
@@ -53,9 +62,8 @@ void main() {
         final v = s.view(a);
         expect(v.toString(), isNot(contains('p9')));
         final choices = v['choices'] as List;
-        if (g == Game.pairs) expect(choices.length, l * 4);
+        if (g == Game.pairs) expect(choices.length, [6, 8, 12][l - 1]);
         if (g == Game.timeline) expect(choices.length, [2, 3, 5][l - 1]);
-        if (g == Game.reveal) expect(v['covered'], [3, 5, 8][l - 1]);
         if (g == Game.scene) {
           expect(v['total'], 3);
           expect(choices.length, [4, 5, 8][l - 1]);
@@ -66,15 +74,18 @@ void main() {
         s.action(a, 2, 'h', 'hint');
         var rev = 3;
         if (g == Game.pairs) {
+          expect(choices, everyElement(isEmpty));
+          final cards = s.view(a)['choices'] as List;
+          expect(
+            cards.every((x) => !x.toString().contains('"photo":"p')),
+            isTrue,
+          );
           s.action(a, rev++, 'b', 'begin');
-          for (final id in choices.toSet()) {
-            s.action(
-              a,
-              rev++,
-              'pair$id',
-              'answer',
-              picks: [choices.indexOf(id), choices.lastIndexOf(id)],
-            );
+          for (final card in cards.toSet()) {
+            for (final i in [cards.indexOf(card), cards.lastIndexOf(card)]) {
+              s.action(a, rev++, 'flip$i', 'flip', picks: [i]);
+              expect((s.view(a)['choices'] as List)[i], card);
+            }
           }
         } else if (g == Game.timeline) {
           final ids = choices.toList()..sort();
@@ -102,15 +113,29 @@ void main() {
                 'answer',
                 picks: [
                   for (var j = 0; j < options.length; j++)
-                    if ((options[j] as String).endsWith(id)) j,
+                    if (['a$id', 'b$id', 'c$id'].contains(options[j])) j,
                 ],
               );
             } else {
               final view = s.view(a);
               final id = view['media'] as String?;
+              if (g == Game.recall && l == 5 && id == null) {
+                final index = (view['prompt'] as String)
+                    .split('activity')
+                    .last
+                    .substring(0, 1);
+                s.action(
+                  a,
+                  rev++,
+                  'routine$rev',
+                  'answer',
+                  picks: [(view['choices'] as List).indexOf('a$index')],
+                );
+                continue;
+              }
               final fact = facts.firstWhere(
                 (f) => id == null
-                    ? f.kind == Kind.object
+                    ? f.kind == Kind.object && f.location != null
                     : f.photo == id || f.clip == id,
               );
               if (g == Game.recall) {
@@ -121,7 +146,7 @@ void main() {
                     : fact.name;
                 s.action(a, rev++, 'voice$rev', 'answer', text: answer);
               } else {
-                final label = view['prompt'] == 'How are you related?'
+                final label = (view['prompt'] as String).startsWith('How is')
                     ? fact.relationship!
                     : fact.name;
                 s.action(
@@ -144,6 +169,44 @@ void main() {
       });
     }
   }
+  test('object illustrations, mismatches, gentle hints and hidden faces', () {
+    final album = Album('A', 1, [
+      for (var i = 0; i < 6; i++) portrait(i),
+      const Fact(
+        'A',
+        Kind.routine,
+        'Morning',
+        items: ['coffee cup', 'saree', 'flowerpot'],
+        approved: true,
+        included: true,
+      ),
+      const Fact('A', Kind.object, 'keys', approved: false, included: true),
+    ]);
+    expect(album.unavailable(Game.pairs, 2), isNotNull);
+    final s = album.start(Game.pairs, 1, 'en');
+    int rev = 0;
+    void act(String move, [int? i]) =>
+        s.action(album, rev++, 'move$rev', move, picks: [if (i != null) i]);
+    act('hint');
+    final cards = s.view(album)['choices'] as List;
+    expect(cards.every((x) => x.contains('"photo":null')), isTrue);
+    final j = cards.indexWhere((x) => x != cards.first);
+    act('begin');
+    for (var n = 0; n < 2; n++) {
+      act('flip', 0);
+      expect(
+        (s.view(album)['choices'] as List).where((x) => x != ''),
+        hasLength(1),
+      );
+      act('flip', j);
+      expect(s.view(album)['shown'], [0, j]);
+      act('hide');
+    }
+    expect(s.view(album)['hint'], isNotNull);
+    act('flip', 0);
+    act('flip', cards.lastIndexOf(cards.first));
+    expect((s.view(album)['used'] as List), hasLength(2));
+  });
   test('approval, isolation and removal', () {
     final initial = [
       portrait(1),
@@ -214,13 +277,13 @@ void main() {
   });
   test('mood and accuracy', () {
     final ready = {
-      Game.reveal: [1, 2],
+      Game.scene: [1, 2],
       Game.timeline: [1, 2],
     };
     final h = [
       (game: Game.timeline, level: 1, accuracy: .8, hints: 1, completed: true),
     ];
     expect(recommend(ready, h, 'Calm')?.level, 2);
-    expect(recommend(ready, h, 'Tired')?.game, Game.reveal);
+    expect(recommend(ready, h, 'Tired')?.game, Game.scene);
   });
 }

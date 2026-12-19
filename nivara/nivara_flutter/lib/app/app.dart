@@ -12,6 +12,8 @@ import '../client.dart';
 import '../screens/sign_in_screen.dart';
 import '../features/caregiver/dashboard.dart';
 import '../features/games/round_panel.dart';
+import '../features/voice/game_voice.dart'
+    if (dart.library.js_interop) '../features/voice/game_voice_web.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -95,7 +97,13 @@ final routerProvider = Provider((ref) {
           ].contains(path)) {
         return '/hub/0';
       }
-      if (m.caregiver && path.startsWith('/game/')) return '/hub/0';
+      if (path.startsWith('/game/')) {
+        if (m.caregiver) return '/hub/0';
+        final index = int.tryParse(path.split('/').last);
+        if (index == null || index < 0 || index >= games.length) {
+          return '/hub/3';
+        }
+      }
       return null;
     },
     routes: [

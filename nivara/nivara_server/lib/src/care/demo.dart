@@ -10,7 +10,7 @@ import 'access.dart';
 /// Synthetic activities from the original Match It demo. They are deliberately
 /// separate from approved family records and never used for real patients.
 const demoActivities = {
-  'Grow a garden': ['Seedling', 'Flowerpot', 'Water'],
+  'Grow a garden': ['Seedling', 'Flowerpot', 'Watering can'],
   'Write a letter': ['Pen', 'Paper', 'Envelope'],
   'Make a cup of tea': ['Teapot', 'Teacup', 'Tea leaves'],
   'Brush your teeth': ['Toothbrush', 'Toothpaste', 'Rinsing glass'],
@@ -73,6 +73,24 @@ Future<CareProfile> seedFamily(Session s) async {
       CareGrant(patientId: id, actor: actor(s), role: 'OWNER'),
       transaction: tx,
     );
+    for (final activity in demoActivities.entries) {
+      await BookEntry.db.insertRow(
+        s,
+        BookEntry(
+          patientId: id,
+          kind: activity.key.startsWith('Brush') ? 'routine' : 'interest',
+          name: activity.key,
+          detail: '',
+          items: activity.value,
+          links: [],
+          included: true,
+          sharing: false,
+          approvedBy: actor(s),
+          archived: false,
+        ),
+        transaction: tx,
+      );
+    }
     final sheets = [
       for (final file in ['rao', 'home'])
         img.decodePng(await File('demo/$file.png').readAsBytes())!,

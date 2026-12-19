@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:nivara_client/nivara_client.dart';
 import 'package:serverpod_auth_idp_flutter/serverpod_auth_idp_flutter.dart';
 import '../../client.dart';
+import '../../shared/demo.dart' show codes, games;
 
 class Dashboard extends StatefulWidget {
   final EndpointCare? endpoint;
@@ -433,7 +434,13 @@ class _DashboardState extends State<Dashboard> {
           const Text('Engagement only. No clinical interpretation.'),
           for (final x in scores)
             ListTile(
-              title: Text('${x.game} • Level ${x.level}'),
+              title: Text(
+                '${codes.contains(x.game)
+                    ? games[codes.indexOf(x.game)]
+                    : x.game == 'reveal'
+                    ? 'Reveal & Remember (retired)'
+                    : x.game} • Level ${x.level}',
+              ),
               subtitle: Text(
                 '${x.at.toLocal()} • ${x.completed ? "Completed" : "Abandoned"}\n${x.attempts} attempts • ${x.hints} hints • ${(x.accuracy * 100).round()}% • ${x.durationMs ~/ 1000}s',
               ),

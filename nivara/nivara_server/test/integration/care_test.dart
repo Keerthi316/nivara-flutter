@@ -176,11 +176,26 @@ void main() {
       final id = (await e.care.seedDemo(a)).id!;
       expect((await e.care.seedDemo(a)).id, id);
       final book = await e.care.book(a, id);
-      expect(book.length, 23);
+      expect(book.length, 29);
       expect((await e.care.notices(a, id)).length, 5);
       final token = await e.device.pair(s, await e.care.issue(a, id));
       final levels = await e.device.library(s, token);
-      expect(levels.where((x) => x.reason == null).length, 20);
+      expect(levels.where((x) => x.reason == null).length, 17);
+      expect(levels.map((d) => d.game).toSet(), {
+        'pairs',
+        'family',
+        'scene',
+        'recall',
+        'timeline',
+      });
+      await expectLater(
+        e.device.start(s, token, 'reveal', 1, 'en'),
+        throwsA(isA<CareError>()),
+      );
+      expect(
+        (await e.device.recommend(s, token, 'Happy', false, 'reveal'))?.game,
+        isNot('reveal'),
+      );
       final song = book.singleWhere((x) => x.name == 'Sankranti');
       expect((await e.device.tune(s, token, song.id!)).lengthInBytes, 128000);
       for (final level in levels.where((x) => x.level == 1)) {
@@ -199,13 +214,13 @@ void main() {
         }
 
         if (level.game == 'pairs') {
+          expect(view.choices, everyElement(isEmpty));
+          await move('hint');
           final ids = view.choices;
           await move('begin');
           for (final key in ids.toSet()) {
-            await move(
-              'answer',
-              picks: [ids.indexOf(key), ids.lastIndexOf(key)],
-            );
+            await move('flip', picks: [ids.indexOf(key)]);
+            await move('flip', picks: [ids.lastIndexOf(key)]);
           }
         } else {
           while (!view.done && view.revision < 30) {
@@ -221,8 +236,8 @@ void main() {
         DateTime.utc(2000),
         DateTime.utc(2100),
       );
-      expect(scores.map((x) => x.game).toSet().length, 6);
-      final photo = book.first.id!;
+      expect(scores.map((x) => x.game).toSet().length, 5);
+      final photo = book.firstWhere((x) => x.kind == 'object').id!;
       expect(
         (await e.device.photo(s, token, photo)).lengthInBytes,
         greaterThan(0),

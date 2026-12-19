@@ -184,7 +184,7 @@ class _HubState extends State<Hub> {
         (m.mood == 'Calm'
             ? 1
             : m.mood == 'Tired'
-            ? 2
+            ? 3
             : m.favourite);
     final greeting = now.hour < 12
         ? 'Good morning'
@@ -324,7 +324,7 @@ class _HubState extends State<Hub> {
           Icons.extension,
           () => c.push('/game/$game'),
           sub: 'Suggested activity',
-          leading: photo([8, 4, 5, 1, 6, 3][game], size: 52),
+          leading: Icon(gameIcons[game], size: 40),
         ),
         if (!m.simple && game != m.favourite)
           row(
@@ -446,7 +446,9 @@ class Progress extends StatelessWidget {
       gap,
       for (final s in scores.reversed)
         ListTile(
-          title: Text(c.tr(games[s.game])),
+          title: Text(
+            s.game < 0 ? 'Reveal & Remember (retired)' : c.tr(games[s.game]),
+          ),
           subtitle: Text(c.tr(s.completed ? 'Completed' : 'Abandoned')),
           trailing: Text('${s.hits}/${s.attempts}'),
         ),

@@ -1,5 +1,30 @@
 part of '../app/app.dart';
 
+const gameIcons = [
+  Icons.grid_view_rounded,
+  Icons.timeline,
+  Icons.family_restroom,
+  Icons.category,
+  Icons.record_voice_over,
+];
+String difficulty(String code, int level) {
+  final label = level <= 3
+      ? ['Easy', 'Medium', 'Hard'][level - 1]
+      : 'Level $level';
+  return switch (code) {
+    'pairs' => '$label · ${[3, 4, 6][level - 1]} pairs',
+    'timeline' => '$label · ${[2, 3, 5][level - 1]} events',
+    'recall' => [
+      'Name a picture',
+      'Find a belonging',
+      'Places and relationships',
+      'Remember a name',
+      'Everyday activities',
+    ][level - 1],
+    _ => label,
+  };
+}
+
 class Library extends StatelessWidget {
   const Library({super.key});
   @override
@@ -12,7 +37,7 @@ class Library extends StatelessWidget {
           Icons.extension,
           () => c.push('/game/$i'),
           sub: instructions[i],
-          leading: photo([8, 4, 5, 1, 6, 3][i], size: 52),
+          leading: Icon(gameIcons[i], size: 40),
           end: IconButton(
             tooltip: c.tr('Favourite'),
             onPressed: () {
@@ -39,6 +64,13 @@ class Play extends StatefulWidget {
 
 class _PlayState extends State<Play> {
   PlayView? round;
+  late final speech = createGameVoice();
+  @override
+  void dispose() {
+    speech?.cancel();
+    super.dispose();
+  }
+
   late final m = context.model;
   late final library = m.device.library();
   bool busy = false;
@@ -96,7 +128,7 @@ class _PlayState extends State<Play> {
     final v = round;
     if (v == null) {
       return screen(c, games[g], [
-        photo([8, 4, 5, 1, 6, 3][g]),
+        Icon(gameIcons[g], size: 72, color: c.colors.primary),
         gap,
         title(c, instructions[g]),
         gap,
@@ -114,7 +146,7 @@ class _PlayState extends State<Play> {
                 for (final d in s.data!.where((x) => x.game == codes[g])) ...[
                   button(
                     c,
-                    '${c.tr("Play")} · ${d.level}',
+                    '${c.tr("Play")} · ${difficulty(d.game, d.level)}',
                     d.reason == null ? () => start(d) : null,
                     icon: Icons.play_arrow,
                   ),
@@ -161,6 +193,7 @@ class _PlayState extends State<Play> {
                 child: RoundPanel(
                   key: ValueKey(v.key),
                   game: v.game,
+                  voice: v.game == 'recall' ? speech : null,
                   view: v.toJson(),
                   send: send,
                   media: (id) => id.startsWith('tune:')

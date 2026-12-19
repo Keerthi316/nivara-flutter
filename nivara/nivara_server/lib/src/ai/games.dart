@@ -1,10 +1,11 @@
+import 'dart:convert';
 import 'dart:math';
 import 'review.dart';
 
-enum Game { pairs, timeline, reveal, family, scene, recall }
+enum Game { pairs, timeline, family, scene, recall }
 
 class Fact {
-  final String patient, name;
+  final String patient, name, detail;
   final Kind kind;
   final String? photo, date, relationship, location, clip, nextWords;
   final List<String> items, aliases;
@@ -13,6 +14,7 @@ class Fact {
     this.patient,
     this.kind,
     this.name, {
+    this.detail = '',
     this.approved = false,
     this.included = false,
     this.photo,
@@ -42,7 +44,7 @@ Pick? recommend(
   bool simple = false,
 }) {
   final order = switch (mood) {
-    'Tired' => [Game.reveal, Game.scene],
+    'Tired' => [Game.scene, Game.pairs],
     'Happy' => [?favourite, Game.pairs],
     'Calm' => [Game.timeline],
     _ => [?favourite],
@@ -91,10 +93,60 @@ List<T> unique<T>(Iterable<T> values, String Function(T) key) {
       .toList();
 }
 
+// Artwork only. These labels never create facts or suggest belongings.
+String? illustration(String name) {
+  const art = {
+    'flowerpot|flower pot|plant|potted plant': '🪴',
+    'watering can': '💦',
+    'seeds|seedling|sprout': '🌱',
+    'flowers|flower': '🌷',
+    'water|watering': '💧',
+    'spade|shovel': '🪏',
+    'gloves': '🧤',
+    'coffee|coffee cup|tea|cup|teacup|mug': '☕',
+    'teapot': '🫖',
+    'tea leaves': '🍃',
+    'sari|saree|sarees': '🥻',
+    'scarf': '🧣',
+    'shirt': '👕',
+    'shoes': '👟',
+    'spoon|ladle': '🥄',
+    'fork|utensils|cooking utensils': '🍴',
+    'bowl': '🥣',
+    'pan|frying pan': '🍳',
+    'pot|cooking pot': '🍲',
+    'knife': '🔪',
+    'plate': '🍽️',
+    'key|keys': '🔑',
+    'watch': '⌚',
+    'phone|mobile': '📱',
+    'glasses|spectacles': '👓',
+    'bag|handbag': '👜',
+    'pen': '🖊️',
+    'paper': '📄',
+    'envelope': '✉️',
+    'book|books': '📚',
+    'toothbrush': '🪥',
+    'soap': '🧼',
+    'cricket ball|bat': '🏏',
+    'guitar': '🎸',
+    'drum': '🥁',
+    'piano': '🎹',
+    'ball': '⚽',
+    'paintbrush': '🖌️',
+    'yarn|wool': '🧶',
+  };
+  for (final entry in art.entries) {
+    if (entry.key.split('|').contains(name)) return entry.value;
+  }
+  return null;
+}
+
 class _Question {
   final String prompt;
   final List<String> choices, _key;
   final String? media;
+  String? clue;
   _Question(this.prompt, this.choices, this._key, [this.media]);
 }
 
@@ -139,77 +191,97 @@ class Album {
     );
     switch (game) {
       case Game.pairs:
-        final ids = photos.take(level * 2).map((f) => f.photo!).toList();
-        if (ids.length < level * 2) {
-          throw StateError('Add ${level * 2} distinct photos.');
+        final count = [3, 4, 6][level - 1];
+        final cards = <String, String>{};
+        void add(String name, [String? photo]) {
+          final key = normalized(name);
+          if (key.isEmpty || people.any((p) => normalized(p.name) == key)) {
+            return;
+          }
+          final icon = illustration(key);
+          if (photo == null && icon == null) return;
+          cards.putIfAbsent(
+            key,
+            () => jsonEncode({'name': name, 'photo': photo, 'icon': icon}),
+          );
         }
+        for (final f in _facts.where((f) => f.kind == Kind.object)) {
+          add(f.name, photos.contains(f) ? f.photo : null);
+        }
+        for (final f in _facts.where(
+          (f) => f.kind == Kind.interest || f.kind == Kind.routine,
+        )) {
+          for (final item in f.items) {
+            add(item);
+          }
+        }
+        if (cards.length < count) {
+          throw StateError(
+            'Add $count different approved objects with photos or supported illustrations.',
+          );
+        }
+        final ids = (cards.values.toList()..shuffle()).take(count);
         return [
-          _Question('Find matching pictures', [...ids, ...ids]..shuffle(), []),
+          _Question(
+            'Turn over two cards to find the same object.',
+            [...ids, ...ids]..shuffle(),
+            [],
+          ),
         ];
       case Game.timeline:
-        final events =
-            unique(
-                photos.where(
-                  (f) => f.kind == Kind.event && exactDate(f.date) != null,
-                ),
-                (f) => f.date!,
-              ).take(level == 3 ? 5 : level + 1).toList()
-              ..sort((a, b) => a.date!.compareTo(b.date!));
-        if (events.length < level + 1) {
-          throw StateError(
-            'Add ${level + 1} event photos with distinct full dates.',
-          );
+        final n = [2, 3, 5][level - 1];
+        final events = unique(
+          photos.where(
+            (f) => f.kind == Kind.event && exactDate(f.date) != null,
+          ),
+          (f) => f.date!,
+        ).take(n).toList()..sort((a, b) => a.date!.compareTo(b.date!));
+        if (events.length < n) {
+          throw StateError('Add $n event photos with different full dates.');
         }
-        final ids = events.map((f) => f.photo!).toList();
+        final ids = [
+          for (final f in events)
+            jsonEncode({
+              'date': f.date,
+              'name': f.name,
+              'detail': f.detail,
+              'photo': f.photo,
+            }),
+        ];
+        final shuffled = ids.toList()..shuffle();
+        if (shuffled.join() == ids.join()) shuffled.add(shuffled.removeAt(0));
         return [
-          _Question('Choose earliest first', ids.toList()..shuffle(), ids),
+          _Question('Choose events from earliest to latest.', shuffled, ids)
+            ..clue = 'Start with ${events.first.date}.',
         ];
       case Game.family:
-      case Game.reveal:
-        final family = game == Game.family;
-        final pool = family ? people : named;
-        if (family && level == 3) {
-          pool.removeWhere((f) => !present(f.relationship));
-        }
-        final n = family ? [2, 3, 5][level - 1] : 2;
+        final n = [2, 3, 5][level - 1];
+        final pool = people.where((f) => present(f.relationship)).toList();
         if (pool.length < n) {
           throw StateError(
-            'Add $n distinct named ${family ? "portraits" : "photos"}.',
+            'Add $n portraits with distinct names and verified relationships.',
           );
         }
-        if (family && level == 3) {
-          if (pool.map((f) => normalized(f.relationship!)).toSet().length < 2) {
-            throw StateError('Include two relationships.');
-          }
-          final i = pool.indexWhere(
-            (f) =>
-                normalized(f.relationship!) !=
-                normalized(pool.first.relationship!),
-          );
-          final second = pool.removeAt(i);
-          pool.insert(1, second);
-        }
-        final selected = pool.take(family ? level * 2 : 4).toList();
+        final selected = pool.take(n);
+        final relations = selected
+            .map((x) => normalized(x.relationship!))
+            .toSet();
         return [
           for (final (i, f) in selected.indexed)
-            if (family && level == 3 && i.isOdd)
+            if (level == 3 && i.isOdd && relations.length > 1)
               _Question(
-                'How are you related?',
-                selected
-                    .map((x) => normalized(x.relationship!))
-                    .toSet()
-                    .toList()
-                  ..shuffle(),
+                'How is ${f.name} related to you?',
+                relations.toList()..shuffle(),
                 [normalized(f.relationship!)],
                 f.photo,
               )
             else
               _Question(
-                family ? 'Who is this?' : 'What is shown?',
+                'Who is this?',
                 selected.map((x) => x.name).toList()..shuffle(),
                 [f.name],
                 f.photo,
-              ),
+              )..clue = 'This is your ${f.relationship}. Take your time.',
         ];
       case Game.scene:
         final need = level == 1 ? 2 : 3, extra = level == 3 ? 5 : 2;
@@ -225,6 +297,11 @@ class Album {
           final others =
               scenes
                   .expand((f) => f.items)
+                  .followedBy(
+                    _facts
+                        .where((f) => f.kind == Kind.object)
+                        .map((f) => f.name),
+                  )
                   .where(present)
                   .map(normalized)
                   .toSet()
@@ -241,9 +318,9 @@ class Album {
             ),
           );
         }
-        if (questions.length < 3) {
+        if (questions.isEmpty) {
           throw StateError(
-            'Add three activities with distinct verified items.',
+            'Add an activity with $need items and $extra other approved items.',
           );
         }
         return questions.take(3).toList();
@@ -267,11 +344,22 @@ class Album {
             _facts
                 .where(
                   (f) =>
-                      f.kind == Kind.event &&
-                      present(f.clip) &&
-                      present(f.nextWords),
+                      (f.kind == Kind.event &&
+                          present(f.clip) &&
+                          present(f.nextWords)) ||
+                      ((f.kind == Kind.routine || f.kind == Kind.interest) &&
+                          f.items.any(present)),
                 )
                 .toList(),
+          4 => [
+            ...named,
+            ..._facts.where(
+              (f) =>
+                  f.kind == Kind.place &&
+                  !present(f.photo) &&
+                  present(f.detail),
+            ),
+          ],
           _ => named,
         };
         if (pool.isEmpty) {
@@ -279,14 +367,24 @@ class Album {
             'Add a verified ${switch (level) {
               2 => "object and location",
               3 => "object location, event place or relationship",
-              5 => "clip and next words",
+              5 => "routine or hobby with items",
               _ => "named photo",
             }}.',
           );
         }
-        return [
+        final questions = [
           for (final f in pool)
-            if (level == 5)
+            if (level == 5 && f.kind != Kind.event)
+              _Question(
+                'What do you use for ${f.name}?',
+                [],
+                f.items.where(present).toList(),
+              )
+            else if (level == 4 && !present(f.photo))
+              _Question('Which place do you remember? ${f.detail}', [], [
+                f.name,
+              ])
+            else if (level == 5)
               _Question('What words come next?', [], [f.nextWords!], f.clip)
             else if (level == 3 && f.kind == Kind.event)
               _Question('Where did this happen? “${f.name}”', [], [f.location!])
@@ -304,12 +402,30 @@ class Album {
                     ], f.photo)
             else
               _Question(
-                level == 4 ? 'Remember and say the name' : 'Name this picture',
+                level == 4
+                    ? 'What name do you remember?'
+                    : 'What is the name in this picture?',
                 [],
                 [f.name, ...f.aliases.where(present)],
                 f.photo,
               ),
         ];
+        for (final q in questions) {
+          final other = <String>{};
+          final valid = q._key.map(normalized).toSet();
+          for (final value in [
+            ...questions.expand((x) => x._key),
+            ..._facts.map((f) => f.name),
+          ]) {
+            if (present(value) && !valid.contains(normalized(value))) {
+              other.add(value);
+            }
+          }
+          q.choices.addAll(
+            [q._key.first, ...(other.toList()..shuffle()).take(3)]..shuffle(),
+          );
+        }
+        return questions;
     }
   }
 }
@@ -334,10 +450,11 @@ class Session {
       _correct = 0,
       _hints = 0,
       _usedHints = 0;
-  bool _paused = false, _closed = false, _preview = true;
+  bool _paused = false, _closed = false, _preview = false;
+  int _misses = 0;
   final _used = <int>{}, _shown = <int>{};
   final _requests = <String, String>{};
-  _Question get _q => _deck[_index];
+  _Question get _q => _deck[min(_index, _deck.length - 1)];
   bool get _done => _index == _deck.length;
   void _check(Album a) {
     if (a.patient != patient || a.version != version) {
@@ -349,14 +466,14 @@ class Session {
     _check(current);
     final pairs = game == Game.pairs;
     return {
-      'mode': 'Deterministic fallback',
+      'mode': 'Approved memories',
       'revision': _rev,
       'paused': _paused,
       'closed': _closed,
       'done': _done,
       'index': _index,
       'total': _deck.length,
-      if (!_done && !_closed && !_paused) ...{
+      if ((!_done || pairs) && !_closed && !_paused) ...{
         'prompt': _q.prompt,
         'media': _q.media,
         'preview': pairs && _preview,
@@ -369,12 +486,12 @@ class Session {
                 ? ''
                 : x,
         ],
-        'covered': game == Game.reveal
-            ? max(0, [3, 5, 8][level - 1] - 3 * _usedHints)
-            : 0,
+        if (pairs && _misses >= 2)
+          'hint': 'Take your time. Try Hint for a little peek.',
         if (_usedHints > 0 && !pairs)
           'hint':
-              'Starts with ${String.fromCharCode(_q._key.first.runes.first)}',
+              _q.clue ??
+              'Try a word starting with ${String.fromCharCode(_q._key.first.runes.first)}.',
       },
     };
   }
@@ -411,46 +528,70 @@ class Session {
       _clock.stop();
     } else if (move == 'begin' && game == Game.pairs && _preview) {
       _preview = false;
-    } else if (move == 'hint' && _usedHints < 3) {
+    } else if (move == 'flip' &&
+        game == Game.pairs &&
+        !_preview &&
+        _shown.length < 2 &&
+        picks.length == 1 &&
+        picks.single >= 0 &&
+        picks.single < _q.choices.length &&
+        !_used.contains(picks.single) &&
+        !_shown.contains(picks.single)) {
+      _shown.add(picks.single);
+      if (_shown.length == 2) {
+        _attempts++;
+        if (_q.choices[_shown.first] == _q.choices[_shown.last]) {
+          _used.addAll(_shown);
+          _shown.clear();
+          _correct++;
+          _misses = 0;
+          if (_used.length == _q.choices.length) _index++;
+        } else {
+          _misses++;
+        }
+      }
+    } else if (move == 'hint' &&
+        _usedHints < 3 &&
+        !_preview &&
+        _shown.length < 2) {
       _usedHints++;
       _hints++;
-      if (game == Game.pairs) _preview = true;
+      if (game == Game.pairs) {
+        _shown.clear();
+        _preview = true;
+      }
     } else if (move == 'skip' && game != Game.pairs) {
       _attempts++;
       _advance();
-    } else if (move == 'hide' && _shown.isNotEmpty) {
+    } else if (move == 'hide' && _shown.length == 2) {
       _shown.clear();
     } else if (move == 'answer') {
       final q = _q;
-      final pairs = game == Game.pairs;
-      if (_shown.isNotEmpty ||
-          pairs && _preview ||
-          picks.length !=
-              (pairs
-                  ? 2
-                  : game == Game.recall
-                  ? 0
-                  : q._key.length) ||
+      final recall = game == Game.recall;
+      if (game == Game.pairs ||
+          (recall
+              ? !(picks.length == 1 && text.isEmpty ||
+                    picks.isEmpty && text.trim().isNotEmpty)
+              : picks.length != q._key.length) ||
           picks.toSet().length != picks.length ||
-          picks.any(
-            (i) => i < 0 || i >= q.choices.length || _used.contains(i),
-          ) ||
-          game == Game.recall && text.trim().isEmpty) {
+          picks.any((i) => i < 0 || i >= q.choices.length)) {
         throw StateError('Invalid selection');
       }
       final values = picks.map((i) => q.choices[i]).toList();
       final ok = switch (game) {
-        Game.pairs => values.first == values.last,
+        Game.pairs => false,
         Game.scene => values.every(q._key.contains),
-        Game.recall => q._key.map(normalized).contains(normalized(text)),
+        Game.recall =>
+          q._key
+              .map(normalized)
+              .contains(normalized(values.isEmpty ? text : values.single)),
         _ => values.indexed.every((x) => x.$2 == q._key[x.$1]),
       };
       _attempts++;
-      if (!ok && pairs) _shown.addAll(picks);
+
       if (ok) {
         _correct++;
-        if (pairs) _used.addAll(picks);
-        if (!pairs || _used.length == q.choices.length) _advance();
+        _advance();
       }
     } else {
       throw StateError('Invalid action');

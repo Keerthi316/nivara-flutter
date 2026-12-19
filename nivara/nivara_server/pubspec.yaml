@@ -65,5 +65,9 @@ serverpod:
     nivara:
       path: ../nivara_flutter
       displayName: "Nivara app"
+      # Let Studio choose a free web port independently of the standalone launcher.
       auto_launch: true
-      target: lib/driver.dart
+      target: lib/main.dart
+      device: web-server
+      web-hostname: localhost
+      pub: false

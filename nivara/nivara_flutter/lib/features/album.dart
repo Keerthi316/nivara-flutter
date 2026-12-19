@@ -250,6 +250,22 @@ class _EditorState extends State<Editor> {
       quiet: true,
     ),
     choices(c, categories, kind, (x) => setState(() => kind = x)),
+    if (kind == 'Things')
+      const Text(
+        'Memory Match uses object photos. Choose an object alone, with no people in the picture.',
+      ),
+    if (kind == 'People')
+      const Text(
+        'For Family Member Recognition, add a portrait, name and relationship.',
+      ),
+    if (kind == 'Stories')
+      const Text(
+        'For Memory Timeline, add an event photo, description and full date.',
+      ),
+    if (kind == 'Interests' || kind == 'Routine')
+      const Text(
+        'For Match It, list the objects used for this activity. Check each item before enabling games.',
+      ),
     gap,
     Form(
       key: form,
@@ -382,6 +398,9 @@ class _IntakeState extends State<Intake> {
   Widget build(BuildContext c) {
     final m = c.model;
     return screen(c, 'Story intake', [
+      const Text(
+        'Describe familiar people, events, belongings and everyday activities together. Mention specific objects, dates and places. Review the extracted details before enabling games.',
+      ),
       field(c, 'Story', story, lines: 6),
       field(c, 'Edited transcript', transcript, lines: 2, required: false),
       CheckboxListTile(

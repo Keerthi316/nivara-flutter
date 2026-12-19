@@ -26,7 +26,7 @@ foreach($mode in 'development','test'){
  }
  & $ctl status -D $dir *> $null
  if($LASTEXITCODE){
-  & $ctl start -D $dir -l "$dir/server.log" -o "-h 127.0.0.1 -p $port" -w
+  & $ctl start -D $dir -l "$PSScriptRoot/.serverpod/$mode/postgres16.log" -o "-h 127.0.0.1 -p $port" -w
   if($LASTEXITCODE){throw 'Database startup failed'}
  }
 }

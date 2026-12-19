@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+import 'package:crypto/crypto.dart';
 import 'package:serverpod/serverpod.dart';
 import '../generated/protocol.dart';
 import '../ai/games.dart' as g;
@@ -151,13 +152,14 @@ class DeviceEndpoint extends Endpoint {
       },
       [
         for (final r in scores.reversed)
-          (
-            game: g.Game.values.byName(r.game),
-            level: r.level,
-            accuracy: r.accuracy,
-            hints: r.hints,
-            completed: true,
-          ),
+          if (g.Game.values.any((game) => game.name == r.game))
+            (
+              game: g.Game.values.byName(r.game),
+              level: r.level,
+              accuracy: r.accuracy,
+              hints: r.hints,
+              completed: true,
+            ),
       ],
       mood,
       simple: simple,
@@ -264,36 +266,36 @@ List<Difficulty> _levels(g.Album a) => [
 ];
 Future<g.Album> _album(Session s, int id) async {
   final p = await CareProfile.db.findById(s, id) ?? fail();
-  final rows = (await entries(s, id)).where((e) => e.included);
+  final rows = await entries(s, id);
+  final photos = rows.isEmpty
+      ? <CarePhoto>[]
+      : await CarePhoto.db.find(
+          s,
+          where: (t) => t.entryId.inSet(rows.map((e) => e.id!).toSet()),
+        );
+  final fingerprints = {
+    for (final photo in photos)
+      photo.entryId: sha256
+          .convert(Uint8List.sublistView(photo.jpeg))
+          .toString(),
+  };
+  final portraits = {
+    for (final e in rows.where((e) => e.kind == 'person')) fingerprints[e.id],
+  };
   final facts = <g.Fact>[];
-  if (p.synthetic) {
-    for (final a in demoActivities.entries) {
-      facts.add(
-        g.Fact(
-          '$id',
-          Kind.interest,
-          'Demo • ${a.key}',
-          items: a.value,
-          approved: true,
-          included: true,
-        ),
-      );
-    }
-  }
-  for (final e in rows) {
+  for (final e in rows.where((e) => e.included)) {
     final tune = p.synthetic && e.kind == 'event' && e.name == 'Sankranti';
-    final photo = await CarePhoto.db.findFirstRow(
-      s,
-      where: (t) => t.entryId.equals(e.id),
-    );
+    final photo = fingerprints[e.id];
+    final portraitCopy = e.kind == 'object' && portraits.contains(photo);
     facts.add(
       g.Fact(
         '$id',
         Kind.values.byName(e.kind),
         e.name,
-        approved: true,
+        detail: e.detail,
+        approved: e.approvedBy.trim().isNotEmpty,
         included: true,
-        photo: photo == null ? null : '${e.id}',
+        photo: photo == null || portraitCopy ? null : '${e.id}',
         relationship: e.relationship,
         date: e.date,
         clip: tune ? 'tune:${e.id}' : null,

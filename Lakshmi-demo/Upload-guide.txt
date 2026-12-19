@@ -1,0 +1,28 @@
+NIVARA  /  Lakshmi Rao  /  Fictional demonstration
+
+Paste only Story.txt in Caregiver → Story intake. Review the results and correct or manually add missing entries. Approve each intended entry and enable its use in games. Open the saved entries, attach the matching individual JPEG and save. The ZIP itself is not an import file.
+
+People • Each file in person gives the name and relationship. Attach all five as portraits.
+
+Stories • Use the date and title in each event filename. These pictures show the settings, not historical photographs of the events. Add the matching location and description below.
+1978-05-12 | Hyderabad home | Ramesh and I shared coffee on the steps before we had chairs.
+1980-06-02 | School | I wrote my name on the blackboard on my first day teaching.
+1988-02-08 | Family room | Anjali chose Kiran’s photograph for the first page.
+1998-08-15 | Courtyard | Ramesh tuned the radio and we sang together.
+2014-07-06 | Jasmine garden | Meera and I watered the jasmine and our feet.
+2025-01-14 | Terrace | Arjun handed me the string of his colourful kite.
+
+Things • Attach one object JPEG per entry and set Location.
+Coffee cup | Kitchen shelf
+Family album | Bookcase
+Radio | Window ledge
+Watering can | Garden shed
+Reading glasses | Desk drawer
+Kite | Terrace cupboard
+
+Activities • Keep each set together in the Items field as a comma-separated list.
+Interest | Gardening | watering can, flowerpot, seeds
+Routine | Making filter coffee | coffee cup, coffee powder, milk
+Interest | Writing letters | pen, paper, envelope
+
+The test profile used these 20 approved entries and 17 JPEGs. Serverpod successfully started all 17 game levels. AI extraction can vary, so compare the review against this list. Keep extra objects without photos out of the Things category if you want the exact same test setup.

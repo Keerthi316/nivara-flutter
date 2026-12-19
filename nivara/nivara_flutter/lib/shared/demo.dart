@@ -5,7 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/legacy.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-const codes = ['pairs', 'timeline', 'reveal', 'family', 'scene', 'recall'];
+const codes = ['pairs', 'timeline', 'family', 'scene', 'recall'];
 const memoryKinds = [
   'person',
   'event',
@@ -39,18 +39,16 @@ const kinds = [
 const games = [
   'Memory Match',
   'Memory Timeline',
-  'Reveal & Remember',
-  'Family recognition',
+  'Family Member Recognition',
   'Match It',
   'Speak & Recall',
 ];
 const instructions = [
-  'Find pairs',
+  'Turn over two cards to match familiar objects',
   'Oldest first',
-  'Uncover the picture',
   'Who is this?',
-  'Choose the matching picture',
-  'Name this picture',
+  'Choose the objects you use for an activity',
+  'Listen, speak, type or choose an answer',
 ];
 const tracks = ['Morning light', 'By the lake'];
 
@@ -226,7 +224,7 @@ class Demo extends ChangeNotifier {
         end,
       )) {
         final index = codes.indexOf(score.game);
-        if (index < 0) continue;
+        if (index < 0 && score.game != 'reveal') continue;
         data.scores.add((
           game: index,
           completed: score.completed,
@@ -310,7 +308,12 @@ class Demo extends ChangeNotifier {
     simple = prefs?.getBool('simple') ?? false;
     reduced = prefs?.getBool('reduced') ?? false;
     scale = prefs?.getDouble('scale') ?? 1;
-    favourite = prefs?.getInt('favourite') ?? 0;
+    const old = ['pairs', 'timeline', '', 'family', 'scene', 'recall'];
+    final i = prefs?.getInt('favourite') ?? 0;
+    final code =
+        prefs?.getString('favouriteGame') ??
+        (i >= 0 && i < old.length ? old[i] : 'pairs');
+    favourite = codes.contains(code) ? codes.indexOf(code) : 0;
   }
   void change([void Function()? action]) {
     action?.call();
@@ -323,7 +326,7 @@ class Demo extends ChangeNotifier {
     prefs?.setBool('simple', simple);
     prefs?.setBool('reduced', reduced);
     prefs?.setDouble('scale', scale);
-    prefs?.setInt('favourite', favourite);
+    prefs?.setString('favouriteGame', codes[favourite]);
     notifyListeners();
   }
 

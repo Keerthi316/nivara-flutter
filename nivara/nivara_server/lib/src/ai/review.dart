@@ -162,6 +162,10 @@ Return only a JSON array of {"kind":"object","fields":{"name":"keys","usualLocat
 Every fields object requires name. Allowed kinds and optional fields:
 person (familiarName, relationship), event (date, place), place, object (usualLocation),
 interest (items), routine (time, items). Items is an array of explicitly mentioned tools or objects used for that activity. Never supply typical items from general knowledge.
+For Memory Match, extract each explicit personal belonging, garment and activity tool as its own object. Never classify people, portraits or family photos as objects.
+For Match It and Speak & Recall, also group explicit objects under their corresponding hobby or daily routine. Keep locations and times only when stated.
+For Family Member Recognition, keep a person's name and their stated relationship together. For Memory Timeline, preserve the event date and place.
+These are candidates for caregiver approval. Do not generate questions, guessed props or answers.
 Use a short event phrase as name for each memory. Extract places separately too.
 Copy strings exactly from one contiguous verbatim excerpt per record. Include multiple sentences if needed.
 Only include explicit YYYY, YYYY-MM or YYYY-MM-DD dates. Keep other date wording in excerpt for review.

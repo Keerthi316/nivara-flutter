@@ -1,3 +1,4 @@
+import 'dart:convert';
 // Match the generated Serverpod app's Material import.
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
@@ -70,6 +71,33 @@ class _RoundState extends State<RoundPanel> {
     }
   }
 
+  Widget card(String value, bool timeline) {
+    final data = jsonDecode(value) as Map;
+    final photo = data['photo'] as String?;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (photo != null)
+          SizedBox.square(
+            dimension: timeline ? 108 : 64,
+            child: widget.media(photo),
+          )
+        else if (data['name'].toString().toLowerCase() == 'watering can')
+          const CustomPaint(size: Size(74, 56), painter: _WateringCan())
+        else
+          Text(data['icon'] as String, style: const TextStyle(fontSize: 36)),
+        Text(data['name'] as String, textAlign: TextAlign.center),
+        if (timeline) ...[
+          Text(
+            data['date'] as String,
+            style: const TextStyle(fontWeight: FontWeight.bold),
+          ),
+          if (data['detail'] != '') Text(data['detail'] as String),
+        ],
+      ],
+    );
+  }
+
   Widget button(String label, String action) =>
       OutlinedButton(onPressed: () => move(action), child: Text(label));
   @override
@@ -77,8 +105,7 @@ class _RoundState extends State<RoundPanel> {
     final v = widget.view;
     final choices = (v['choices'] as List?)?.cast<String>() ?? [];
     final pairs = widget.game == 'pairs', timeline = widget.game == 'timeline';
-    final covered = v['covered'] as int? ?? 0;
-    final shown = (v['shown'] as List?)?.isNotEmpty ?? false;
+    final shown = (v['shown'] as List?)?.length == 2;
     final paused = v['paused'] == true,
         done = v['done'] == true,
         closed = v['closed'] == true;
@@ -112,91 +139,138 @@ class _RoundState extends State<RoundPanel> {
                   onPressed: widget.restart,
                   child: const Text('Restart'),
                 )
-              else if (done)
-                button('Finish', 'finish')
-              else if (paused)
+              else if (done) ...[
+                if (pairs)
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final x in choices)
+                        SizedBox(width: 96, child: card(x, false)),
+                    ],
+                  ),
+                button('Finish', 'finish'),
+              ] else if (paused)
                 button('Resume', 'resume')
               else ...[
                 if (v['media'] case final String id)
-                  SizedBox(
-                    height: 220,
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        widget.media(id),
-                        if (covered > 0)
-                          Column(
-                            children: [
-                              for (var r = 0; r < 3; r++)
-                                Expanded(
-                                  child: Row(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.stretch,
-                                    children: [
-                                      for (var c = 0; c < 3; c++)
-                                        Expanded(
-                                          child: ColoredBox(
-                                            color: (3 * r + c) * 5 % 9 < covered
-                                                ? const Color(0xffd4a23a)
-                                                : Colors.transparent,
-                                          ),
-                                        ),
-                                    ],
-                                  ),
-                                ),
-                            ],
-                          ),
-                      ],
-                    ),
-                  ),
+                  SizedBox(height: 220, child: widget.media(id)),
                 if (v['hint'] != null) Text(v['hint'].toString()),
+                if (shown)
+                  const Text(
+                    'Almost! Look at both cards, then try another pair.',
+                  ),
+                const SizedBox(height: 12),
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
+                  alignment: WrapAlignment.center,
                   children: [
                     for (final (i, x) in choices.indexed)
                       OutlinedButton(
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.all(6),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(15),
+                          ),
+                          backgroundColor:
+                              selected.contains(i) ||
+                                  (v['used'] as List).contains(i)
+                              ? Theme.of(context).colorScheme.secondaryContainer
+                              : pairs && x.isEmpty
+                              ? Theme.of(context).colorScheme.primaryContainer
+                              : null,
+                          disabledForegroundColor: Theme.of(
+                            context,
+                          ).colorScheme.onSurface,
+                        ),
                         onPressed:
                             v['preview'] == true ||
                                 shown ||
-                                (v['used'] as List).contains(i)
+                                (v['used'] as List).contains(i) ||
+                                (v['shown'] as List).contains(i)
                             ? null
-                            : () => setState(() {
-                                if (!selected.remove(i)) selected.add(i);
-                              }),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            if (selected.contains(i))
-                              Text('#${selected.toList().indexOf(i) + 1}'),
-                            if (x.isEmpty)
-                              const Icon(Icons.question_mark)
-                            else if (pairs || timeline)
-                              SizedBox.square(
-                                dimension: 68,
-                                child: widget.media(x),
-                              )
-                            else
-                              Text(x),
-                          ],
+                            : () {
+                                if (pairs || widget.game == 'recall') {
+                                  selected
+                                    ..clear()
+                                    ..add(i);
+                                  move(pairs ? 'flip' : 'answer');
+                                } else {
+                                  setState(() {
+                                    if (!selected.remove(i)) {
+                                      if (widget.game == 'family') {
+                                        selected.clear();
+                                      }
+                                      selected.add(i);
+                                    }
+                                  });
+                                }
+                              },
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                            minHeight: pairs ? 104 : 52,
+                            maxWidth: pairs
+                                ? 86
+                                : timeline
+                                ? 200
+                                : 230,
+                            minWidth: pairs ? 80 : 86,
+                          ),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              if (selected.contains(i) && !pairs)
+                                Text('#${selected.indexOf(i) + 1}'),
+                              if (x.isEmpty)
+                                Icon(
+                                  Icons.local_florist_outlined,
+                                  semanticLabel: 'Turn over card ${i + 1}',
+                                  size: 32,
+                                )
+                              else if (pairs || timeline)
+                                card(x, timeline)
+                              else
+                                Text(x, textAlign: TextAlign.center),
+                              if ((v['used'] as List).contains(i))
+                                const Icon(Icons.check_circle, size: 18),
+                            ],
+                          ),
                         ),
                       ),
                   ],
                 ),
-                if (widget.game == 'recall')
+                if (widget.game == 'recall') ...[
+                  if (widget.voice != null)
+                    const Text(
+                      'Optional voice controls use browser speech services, which may process audio or questions online.',
+                    ),
                   ReviewInput(
+                    key: ValueKey(v['index']),
                     voice: widget.voice,
-                    send: (t) => move('answer', t),
-                  )
-                else if (v['preview'] == true)
-                  button('Begin', 'begin')
+                    replyId: v['prompt'] as String?,
+                    send: (t) {
+                      selected.clear();
+                      return move('answer', t);
+                    },
+                  ),
+                ] else if (v['preview'] == true)
+                  button('Turn cards back over', 'begin')
                 else if (shown)
                   button('Try again', 'hide')
-                else if (selected.isNotEmpty)
+                else if (!pairs &&
+                    selected.length ==
+                        (timeline
+                            ? choices.length
+                            : widget.game == 'scene'
+                            ? (v['level'] == 1 ? 2 : 3)
+                            : 1))
                   button('Check', 'answer'),
                 Wrap(
                   children: [
-                    if (v['canHint'] == true && !shown) button('Hint', 'hint'),
+                    if (v['canHint'] == true && !shown && v['preview'] != true)
+                      button('Hint', 'hint'),
                     if (!pairs) button('Skip', 'skip'),
                     button('Pause', 'pause'),
                   ],
@@ -209,4 +283,33 @@ class _RoundState extends State<RoundPanel> {
       ),
     );
   }
+}
+
+class _WateringCan extends CustomPainter {
+  const _WateringCan();
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = const Color(0xff277864)
+      ..strokeWidth = 5
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round;
+    canvas.drawOval(const Rect.fromLTWH(4, 18, 24, 25), paint);
+    canvas.drawOval(const Rect.fromLTWH(22, 6, 24, 23), paint);
+    canvas.drawLine(const Offset(43, 42), const Offset(65, 17), paint);
+    canvas.drawLine(const Offset(60, 13), const Offset(70, 21), paint);
+    paint.style = PaintingStyle.fill;
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(15, 17, 36, 34),
+        const Radius.circular(6),
+      ),
+      paint,
+    );
+    paint.color = const Color(0xffffda80);
+    canvas.drawCircle(const Offset(33, 34), 6, paint);
+  }
+
+  @override
+  bool shouldRepaint(_WateringCan oldDelegate) => false;
 }

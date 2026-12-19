@@ -10,7 +10,8 @@ void run(List<String> args) async {
   // with your project's generated code.
   final pod = Serverpod(args);
 
-  // Initialize authentication services for the server.
+  // Local Windows builds select the Dart Argon2 provider via the workspace
+  // override. Email and JWT settings stay identical across providers.
   // Token managers will be used to validate and issue authentication keys,
   // and the identity providers will be the authentication options available for users.
   pod.initializeAuthServices(
