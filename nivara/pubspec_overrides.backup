@@ -1,0 +1,4 @@
+# Local Windows development only. The native DLL is blocked by Application Control.
+dependency_overrides:
+  serverpod_argon2:
+    path: tool/argon2_dart
