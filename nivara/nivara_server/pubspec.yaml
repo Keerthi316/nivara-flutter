@@ -30,10 +30,11 @@ serverpod:
     # See: https://github.com/flutter/flutter/issues/157886
     # On failure, clean and retry once to clear stale Flutter build caches.
     flutter_build:
+      # Keep full icon fonts on Windows where Application Control blocks font-subset.exe.
       windows: >-
         (if exist web\app rmdir /S /Q web\app)
         & cd /D ..\nivara_flutter
-        & set ARGS=web --base-href /
+        & set ARGS=web --base-href / --no-tree-shake-icons
         && (call flutter build %ARGS% || (flutter clean && call flutter build %ARGS%))
         && xcopy /E /I /Y build\web ..\nivara_server\web\app
       posix: |
